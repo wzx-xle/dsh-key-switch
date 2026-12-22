@@ -116,9 +116,13 @@ The window defaults to 7 days; with zero spend nothing is evaluated (no spend, n
 
 ## Status
 
-Language-catalog compatibility and plugin activation are regression-tested against the real **DSH 0.3.0-rc.4** `LocaleRuntime` (`node test/locale-activation.mjs`; set `DSH_INSTALL_DIR` to load the installed runtime). The UI was originally tested on **DSH 0.1.5-rc.3** with the Web profile (macOS / Chrome). The plugin ships dictionaries for `zh`, `en`, `zh-Hant`, `ja`, `ko` and `ru`; at startup it checks the runtime catalog (`getSnapshot().locales`) and adds a language definition only when that ID is missing (case-insensitively). Existing host or language-pack definitions are reused and left untouched. Older hosts without that snapshot API use the original registration path.
+Language-catalog compatibility and plugin activation are regression-tested against the real **DSH 0.3.0-rc.4** `LocaleRuntime` (`node test/locale-activation.mjs`; set `DSH_INSTALL_DIR` to load the installed runtime). The legacy path was also tested with the real **DSH 0.1.5-rc.3** `LocaleRuntime` and `Cordis 4.0.2`; the old direct Settings button and dialog markup were checked against the 0.1.5-rc.3 sources. The complete old Web UI was not re-run end to end in this round. The plugin ships dictionaries for `zh`, `en`, `zh-Hant`, `ja`, `ko` and `ru`; at startup it checks the runtime catalog (`getSnapshot().locales`) and adds a language definition only when that ID is missing (case-insensitively). Existing host or language-pack definitions are reused and left untouched. Older hosts without that snapshot API use the original registration path.
 
-Known limits: DeepSeek official balances only; one key per provider route (a dsh constraint); multiple dsh tabs on the same origin can starve new requests through the browser's six-connection limit. The settings-nav glyph is chosen by the host from a hardcoded section-id table (third-party sections always get the gear), so the plugin swaps it for a key icon at the DOM level — if the host changes the nav structure the icon falls back to the gear and nothing else breaks.
+The balance popup's **Manage keys…** action (`node test/settings-navigation.mjs`) supports both the old direct Settings button and the DSH 0.3 account-menu → Settings entry, then selects the plugin's section by its localized title.
+
+Host routes are lifecycle-tested with Cordis (`node test/host-lifecycle.mjs`): disabling the plugin removes them, and re-enabling it does not fail with duplicate-route errors.
+
+Known limits: DeepSeek official balances only; one key per provider route (a dsh constraint); multiple dsh tabs on the same origin can starve new requests through the browser's six-connection limit. Settings navigation relies on host DOM labels: a future host layout may still open Settings without reaching the plugin section. The settings-nav glyph is chosen by the host from a hardcoded section-id table (third-party sections always get the gear), so the plugin swaps it for a key icon at the DOM level — if the host changes the nav structure the icon falls back to the gear and nothing else breaks.
 
 ## License
 

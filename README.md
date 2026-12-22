@@ -152,20 +152,30 @@ dsh plugin --profile web add dsh-key-switch
 
 ## 兼容性
 
-客户端的语言目录兼容与插件激活已用 **DSH 0.3.0-rc.4** 的真实 `LocaleRuntime` 回归验证；界面使用最初在 **DSH 0.1.5-rc.3 + Web profile** 上实测（macOS / Chrome）。依赖：
+客户端的语言目录兼容与插件激活已用 **DSH 0.3.0-rc.4** 的真实 `LocaleRuntime` 回归验证，并用 **DSH 0.1.5-rc.3** 的真实 `LocaleRuntime` 和 `Cordis 4.0.2` 重新验过旧版路径；旧版设置按钮和弹窗结构也按 0.1.5-rc.3 的源码核对。旧版完整 Web 界面本次没有重新做端到端实测，界面使用最初在 **DSH 0.1.5-rc.3 + Web profile** 上实测（macOS / Chrome）。依赖：
 
 - 宿主服务：`webServer`（硬依赖）、`settings` / `llm`（软取，拿不到就用默认的 `deepseek-official`）
 - 客户端槽位：`sidebar.footer.action`、`shell.overlay`、`settings.section`
 - 客户端语言目录：提供 `zh`、`en`、`zh-Hant`、`ja`、`ko`、`ru` 的插件词典。启动时读取运行时语言目录（`getSnapshot().locales`），只在定义缺失时调用 `addLanguage()`，ID 按宿主规则忽略大小写匹配；已由宿主或其他语言包提供的语言只注册本插件的词典，不覆盖其标签或回退链。旧宿主没有快照接口时保持原有注册方式
+- 设置导航：兼容旧版带本地化 `aria-label` 的设置按钮，以及 DSH 0.3 起侧栏底部的「账号菜单 → 设置」入口；打开后按当前语言定位并切到本插件的「API Key 管理」分区
 
 自测：
 
 ```sh
 node test/locale-activation.mjs   # 多语言宿主激活、查词、卸载；设置 DSH_INSTALL_DIR 时加载真实 LocaleRuntime
+node test/settings-navigation.mjs # 余额弹层的「管理密钥…」：新版账号菜单与旧版设置入口
+node test/host-lifecycle.mjs      # 停用 / 重新启用宿主插件时路由正确注销
 node test/dictionaries.mjs        # 六种语言的键、译文、占位符
 node test/chart.mjs               # 余额趋势图
 node test/history.mjs             # 历史样本与消耗汇总
 node test/policy.mjs              # 自动切换策略
+```
+
+也可以在已解包的旧版宿主包上重跑关键兼容测试：
+
+```sh
+DSH_LOCALE_CLIENT=/path/to/dsh-client-locale/lib/client.js node test/locale-activation.mjs
+DSH_CORDIS_ENTRY=/path/to/cordis/lib/index.js node test/host-lifecycle.mjs
 ```
 
 ## 已知限制
@@ -174,7 +184,7 @@ node test/policy.mjs              # 自动切换策略
 - **一个 provider 一把 key**：这是 dsh 的限制，不是插件的；想同时用多个账号就得切
 - **页面里同时开多个 dsh 标签页时**，浏览器对同一源只有 6 条连接，而每个标签页开两条常驻 SSE，新请求可能排队——此时入口会显示 `⚠ 余额不可用`，关掉多余标签页即可
 - 余额查询失败不会影响切换和正常对话
-- **设置导航的图标**由宿主按 section id 查表决定（第三方分区一律是齿轮）。插件会在自己那一行把齿轮替换成钥匙图标——这属于 DOM 层处理，宿主若改动导航结构就会失效，届时图标会退回齿轮，不影响功能
+- **设置导航**依赖宿主 DOM：新版入口在「账号菜单 → 设置」里，插件按宿主当前语言文案定位；若宿主再改入口结构，可能只能打开设置窗口而无法自动切到本插件分区。设置导航的图标由宿主按 section id 查表决定（第三方分区一律是齿轮），插件会在自己那一行把齿轮替换成钥匙图标——同样属于 DOM 层处理，宿主若改动导航结构就会失效，届时图标会退回齿轮，不影响功能
 
 ## 卸载
 

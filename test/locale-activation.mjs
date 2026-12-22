@@ -43,12 +43,15 @@ function loadPlugin() {
 
 /** 用同一安装里的真实 LocaleRuntime；无法定位宿主时返回 null。 */
 function loadRealLocale() {
-	const anchor = process.env.DSH_INSTALL_DIR;
-	if (!anchor) return null;
-	const manifest = join(anchor, "package.json");
-	if (!existsSync(manifest) || JSON.parse(readFileSync(manifest, "utf8")).name !== "@deepseek-ai/dsh") return null;
-	const requireFromDSH = createRequire(manifest);
-	const clientFile = requireFromDSH.resolve("@deepseek-ai/dsh-client-locale/client");
+	let clientFile = process.env.DSH_LOCALE_CLIENT;
+	if (!clientFile) {
+		const anchor = process.env.DSH_INSTALL_DIR;
+		if (!anchor) return null;
+		const manifest = join(anchor, "package.json");
+		if (!existsSync(manifest) || JSON.parse(readFileSync(manifest, "utf8")).name !== "@deepseek-ai/dsh") return null;
+		clientFile = createRequire(manifest).resolve("@deepseek-ai/dsh-client-locale/client");
+	}
+	if (!existsSync(clientFile)) return null;
 	const entry = loadClientModule(clientFile);
 	// 本测试只激活 LocaleRuntime，不渲染 React 组件；将它的 UI 依赖隔离掉。
 	const module = entry.factory((id) => new Proxy({}, { get: () => () => null }));
